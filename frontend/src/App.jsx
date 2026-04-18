@@ -27,6 +27,7 @@ function App() {
       setTasks(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log("❌ Error fetching tasks:", err);
+      setTasks([]);
     } finally {
       setLoading(false);
     }
@@ -40,7 +41,9 @@ function App() {
   const createTask = async (taskData) => {
     try {
       const res = await createTaskApi(taskData);
-      setTasks([...tasks, res.data]);
+      if (res) {
+        setTasks(prevTasks => [...prevTasks, res]);
+      }
       setShowForm(false);
     } catch (err) {
       console.log("❌ Error creating task:", err);
@@ -51,7 +54,9 @@ function App() {
   const updateTask = async (id, updates) => {
     try {
       const res = await updateTaskApi(id, updates);
-      setTasks(tasks.map((t) => (t._id === id ? res.data : t)));
+      if (res) {
+        setTasks(prevTasks => prevTasks.map((t) => (t._id === id ? res : t)));
+      }
       setEditingTask(null);
     } catch (err) {
       console.log("❌ Error updating task:", err);
@@ -62,41 +67,44 @@ function App() {
   const deleteTask = async (id) => {
     try {
       await deleteTaskApi(id);
-      setTasks(tasks.filter((t) => t._id !== id));
+      setTasks(prevTasks => prevTasks.filter((t) => t._id !== id));
     } catch (err) {
       console.log("❌ Error deleting task:", err);
     }
   };
 
-  // 🔹 Toggle completion
-  const toggleTask = async (id, completed) => {
+  // 🔹 Toggle completion - UPDATED: removed completed parameter
+  const toggleTask = async (id) => {
     try {
-      const res = await toggleTaskApi(id, completed);
-      setTasks(tasks.map((t) => (t._id === id ? res.data : t)));
+      const updatedTask = await toggleTaskApi(id);
+      if (updatedTask) {
+        setTasks(prevTasks => prevTasks.map((t) => (t._id === id ? updatedTask : t)));
+      }
     } catch (err) {
       console.log("❌ Error toggling task:", err);
     }
   };
 
-  // 🔹 Filter logic
+  // 🔹 Filter logic - SAFE version
   const filteredTasks = tasks.filter((task) => {
-    if (filter === "completed") return task.completed;
-    if (filter === "pending") return !task.completed;
+    if (!task || !task._id) return false;
+    if (filter === "completed") return task.completed === true;
+    if (filter === "pending") return task.completed === false;
     return true;
   });
 
-  // 🔹 Stats
+  // 🔹 Stats - SAFE version
   const stats = {
-    total: tasks.length,
-    completed: tasks.filter((t) => t.completed).length,
-    pending: tasks.filter((t) => !t.completed).length,
+    total: tasks.filter(t => t && t._id).length,
+    completed: tasks.filter(t => t && t.completed === true).length,
+    pending: tasks.filter(t => t && t.completed === false).length,
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 py-8">
       <div className="max-w-4xl mx-auto">
         <Header />
-        <Stats {...stats} />
+        <Stats total={stats.total} completed={stats.completed} pending={stats.pending} />
 
         {/* Add New Task Button */}
         <div className="flex justify-end mb-4">
@@ -121,7 +129,7 @@ function App() {
         />
       </div>
 
-      {/* ✅ Add Task Modal */}
+      {/* Add Task Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="w-full max-w-3xl px-8">

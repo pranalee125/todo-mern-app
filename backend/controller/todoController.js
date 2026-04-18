@@ -1,11 +1,9 @@
 // controller/todoController.js
 
-// ✅ FIX 1: Import Todo model, not mongoose
 const Todo = require("../models/todoModule");
 
 exports.getAllTodos = async (req, res) => {
     try {
-        // ✅ Now Todo.find() will work because Todo is your model
         const todos = await Todo.find().sort({ createdAt: -1 });
         
         res.json({
@@ -13,8 +11,7 @@ exports.getAllTodos = async (req, res) => {
             count: todos.length,
             data: todos
         });
-        
-    } catch (err) {  // ✅ FIX 2: Added (err) parameter
+    } catch (err) {
         console.error("Error getting todos:", err);
         res.status(500).json({
             success: false,
@@ -23,15 +20,24 @@ exports.getAllTodos = async (req, res) => {
     }
 };
 
-exports. getTodo = async (req,res) =>{
-    try{
-        const tasks =await Todo.findById(req.params.id);
-        if(!tasks){
-            return res.status(404).json({message:"Task not found"});
+exports.getTodo = async (req, res) => {
+    try {
+        const task = await Todo.findById(req.params.id);
+        if (!task) {
+            return res.status(404).json({ 
+                success: false,
+                message: "Task not found" 
+            });
         }
-        res.json(tasks);
-    }catch(err){
-        return res.status(500).json({message: err.message});
+        res.json({
+            success: true,
+            data: task
+        });
+    } catch (err) {
+        return res.status(500).json({ 
+            success: false,
+            message: err.message 
+        });
     }
 };
 
@@ -39,8 +45,8 @@ exports.createTodo = async (req, res) => {
     try {
         const todo = new Todo({
             title: req.body.title,
-            description: req.body.description || "", // Default value
-            completed: req.body.completed || false   // Default value
+            description: req.body.description || "",
+            completed: req.body.completed || false
         });
 
         const savedTodo = await todo.save();
@@ -50,11 +56,9 @@ exports.createTodo = async (req, res) => {
             message: "Todo created successfully",
             data: savedTodo
         });
-        
     } catch (err) {
         console.error("Error creating todo:", err);
         
-        // Better error handling
         if (err.name === 'ValidationError') {
             return res.status(400).json({
                 success: false,
@@ -69,53 +73,83 @@ exports.createTodo = async (req, res) => {
     }
 };
 
-exports.updateTodo = async(req,res)=>{
-    try{
-        const tasks = await Todo.findById(req.params.id);
-        if(!tasks){
-            return res.status(404).json({message:"Task not found"});
+exports.updateTodo = async (req, res) => {
+    try {
+        const task = await Todo.findById(req.params.id);
+        if (!task) {
+            return res.status(404).json({ 
+                success: false,
+                message: "Task not found" 
+            });
         }
         
-        tasks.title = req.body.title || tasks.title;
-        tasks.description = 
-            req.body.description !== undefined
-                ? req.body.description
-                : tasks.description;
+        task.title = req.body.title || task.title;
+        task.description = req.body.description !== undefined ? req.body.description : task.description;
+        task.completed = req.body.completed !== undefined ? req.body.completed : task.completed;
 
-        tasks.completed =
-            req.body.completed !== undefined ? req.body.completed : tasks.completed;
-
-        const updateTask = await tasks.save();
-        res.json(updateTask);
-    }catch(err){
-        return res.status(500).json({message: err.message});
+        const updatedTask = await task.save();
+        
+        // ✅ Return consistent format with success and data
+        res.json({
+            success: true,
+            data: updatedTask
+        });
+    } catch (err) {
+        return res.status(500).json({ 
+            success: false,
+            message: err.message 
+        });
     }
 };
 
-exports. deleteTodo = async (req,res) =>{
-    try{
-        const tasks = await Todo.findByIdAndDelete(req.params.id);
-        if(!tasks){
-            return res.status(404).json({message:"Task not found"});
+exports.deleteTodo = async (req, res) => {
+    try {
+        const task = await Todo.findByIdAndDelete(req.params.id);
+        if (!task) {
+            return res.status(404).json({ 
+                success: false,
+                message: "Task not found" 
+            });
         }
-        res.json({message : "Task deleted successfully"});
-    }catch(err){
-        return res.status(500).json({message: err.message});
+        
+        // ✅ Return consistent format
+        res.json({ 
+            success: true,
+            message: "Task deleted successfully",
+            data: {}
+        });
+    } catch (err) {
+        return res.status(500).json({ 
+            success: false,
+            message: err.message 
+        });
     }
 };
 
-exports. toggleComplete = async (req,res) =>{
-    try{
-        const tasks = await Todo.findById(req.params.id);
-        if(!tasks){
-            return res.status(404).json({message:"Task not found"});
+exports.toggleComplete = async (req, res) => {
+    try {
+        const task = await Todo.findById(req.params.id);
+        if (!task) {
+            return res.status(404).json({ 
+                success: false,
+                message: "Task not found" 
+            });
         }
-        tasks.completed = !tasks.completed;
-        tasks.updatedAt = Date.now();
+        
+        task.completed = !task.completed;
+        task.updatedAt = Date.now();
 
-        const updatedTasks = await tasks.save();
-        res.json(updatedTasks);
-    }catch(err){
-        return res.status(500).json({message: err.message});
+        const updatedTask = await task.save();
+        
+        // ✅ Return consistent format
+        res.json({
+            success: true,
+            data: updatedTask
+        });
+    } catch (err) {
+        return res.status(500).json({ 
+            success: false,
+            message: err.message 
+        });
     }
 };
